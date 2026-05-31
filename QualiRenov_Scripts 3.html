@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="QR Scripts">
+<meta name="theme-color" content="#0F1923">
+<title>QualiRénov — Scripts Terrain</title>
+<style>
+  :root {
+    --navy: #0F1923;
+    --navy2: #1A2635;
+    --navy3: #243347;
+    --orange: #F07800;
+    --orange2: #FF8C1A;
+    --green: #1DB954;
+    --red: #E63946;
+    --amber: #FFBE0B;
+    --text: #F0F4F8;
+    --text2: #A8B8CC;
+    --text3: #667A91;
+    --card: #1A2635;
+    --card2: #243347;
+    --border: rgba(255,255,255,0.08);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, 'SF Pro Display', 'SF Pro Text', Helvetica, sans-serif;
+    background: var(--navy);
+    color: var(--text);
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* STATUS BAR SPACER */
+  .status-bar { height: var(--safe-top); background: var(--navy); flex-shrink: 0; }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px 10px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    background: var(--navy);
+    position: relative;
+  }
+  .header-back {
+    width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+    color: var(--orange); font-size: 20px; cursor: pointer; opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .header-back.visible { opacity: 1; }
+  .header-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-logo { font-size: 13px; font-weight: 700; color: var(--orange); letter-spacing: 0.5px; }
+  .header-right { width: 32px; }
+
+  /* MAIN CONTENT */
+  .screen { display: none; flex-direction: column; flex: 1; min-height: 0; }
+  .screen.active { display: flex; }
+
+  .scroll-area {
+    flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 16px 16px 120px;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* HOME */
+  .home-greeting { margin-bottom: 20px; }
+  .home-greeting h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.2; }
+  .home-greeting p { color: var(--text2); font-size: 14px; margin-top: 4px; }
+  .orange { color: var(--orange); }
+
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    color: var(--text3); text-transform: uppercase; margin: 20px 0 10px;
+  }
+
+  .nav-card {
+    background: var(--card);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: transform 0.12s, background 0.12s;
+    display: flex; align-items: center; padding: 14px 16px; gap: 14px;
+  }
+  .nav-card:active { transform: scale(0.97); background: var(--card2); }
+  .nav-card-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+    flex-shrink: 0;
+  }
+  .bg-orange { background: rgba(240,120,0,0.18); }
+  .bg-blue { background: rgba(0,122,255,0.18); }
+  .bg-green { background: rgba(29,185,84,0.18); }
+  .bg-red { background: rgba(230,57,70,0.18); }
+  .bg-purple { background: rgba(175,82,222,0.18); }
+  .bg-amber { background: rgba(255,190,11,0.18); }
+  .bg-teal { background: rgba(0,199,190,0.18); }
+
+  .nav-card-text { flex: 1; }
+  .nav-card-title { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
+  .nav-card-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .nav-card-arrow { color: var(--text3); font-size: 16px; }
+
+  /* DETAIL SCREEN */
+  .detail-hero {
+    background: linear-gradient(135deg, var(--navy2) 0%, var(--navy3) 100%);
+    border-radius: 16px; padding: 20px; margin-bottom: 16px;
+    border: 1px solid var(--border);
+  }
+  .detail-hero-tag {
+    display: inline-block; background: rgba(240,120,0,0.2); color: var(--orange);
+    font-size: 11px; font-weight: 700; letter-spacing: 0.8px;
+    padding: 4px 10px; border-radius: 20px; margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .detail-hero h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.3; }
+  .detail-hero p { font-size: 13px; color: var(--text2); margin-top: 6px; line-height: 1.5; }
+
+  /* STEP CARD */
+  .step-card {
+    background: var(--card); border-radius: 14px;
+    margin-bottom: 10px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .step-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; cursor: pointer;
+    transition: background 0.1s;
+  }
+  .step-header:active { background: var(--card2); }
+  .step-num {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0;
+    background: var(--orange); color: white;
+  }
+  .step-num.navy { background: var(--navy3); }
+  .step-num.green { background: #1a4a2a; color: var(--green); }
+  .step-num.red { background: #3a1a1a; color: var(--red); }
+
+  .step-title-wrap { flex: 1; }
+  .step-title { font-size: 14px; font-weight: 600; }
+  .step-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .step-chevron {
+    color: var(--text3); font-size: 12px; transition: transform 0.25s;
+    flex-shrink: 0;
+  }
+  .step-chevron.open { transform: rotate(180deg); }
+
+  .step-body {
+    display: none; padding: 0 14px 14px;
+    animation: fadeIn 0.2s ease;
+  }
+  .step-body.open { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* SCRIPT BUBBLE */
+  .script-bubble {
+    background: var(--navy3); border-radius: 12px;
+    padding: 12px 14px; margin: 8px 0;
+    border-left: 3px solid var(--orange);
+    font-size: 14px; line-height: 1.6; color: var(--text);
+    font-style: italic;
+  }
+  .script-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
+    color: var(--orange); text-transform: uppercase; margin-bottom: 4px;
+  }
+
+  /* TIP */
+  .tip {
+    border-radius: 10px; padding: 10px 12px; margin: 8px 0;
+    font-size: 13px; line-height: 1.5;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+  .tip.orange { background: rgba(240,120,0,0.12); border: 1px solid rgba(240,120,0,0.25); color: #FFB366; }
+  .tip.green { background: rgba(29,185,84,0.12); border: 1px solid rgba(29,185,84,0.25); color: #5CE88A; }
+  .tip.blue { background: rgba(0,122,255,0.12); border: 1px solid rgba(0,122,255,0.25); color: #66B2FF; }
+  .tip.red { background: rgba(230,57,70,0.12); border: 1px solid rgba(230,57,70,0.25); color: #FF7A85; }
+  .tip-icon { flex-shrink: 0; font-size: 14px; margin-top: 1px; }
+
+  .note {
+    font-size: 12px; color: var(--text3); font-style: italic;
+    padding: 4px 0 4px 10px; border-left: 2px solid var(--border);
+    margin: 6px 0;
+  }
+
+  .body-text { font-size: 13px; color: var(--text2); line-height: 1.6; margin: 6px 0; }
+  .body-text strong { color: var(--text); font-weight: 600; }
+
+  .variant-label {
+    font-size: 11px; font-weight: 700; color: var(--navy3);
+    background: var(--orange); padding: 3px 8px; border-radius: 6px;
+    display: inline-block; margin: 10px 0 4px; letter-spacing: 0.3px;
+  }
+
+  /* OBJECTION BOOK */
+  .obj-card {
+    background: var(--card); border-radius: 14px; margin-bottom: 10px;
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .obj-header {
+    padding: 14px 16px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+    transition: background 0.1s;
+  }
+  .obj-header:active { background: var(--card2); }
+  .obj-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex-shrink: 0;
+  }
+  .obj-title { flex: 1; font-size: 14px; font-weight: 600; letter-spacing: -0.2px; }
+  .obj-body { display: none; padding: 0 14px 14px; }
+  .obj-body.open { display: block; animation: fadeIn 0.2s ease; }
+
+  .psycho-bar {
+    background: rgba(240,120,0,0.1); border-radius: 8px;
+    padding: 8px 12px; margin-bottom: 10px;
+    font-size: 12px; color: #FFB366; line-height: 1.4;
+  }
+  .psycho-label { font-weight: 700; font-size: 11px; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 2px; }
+
+  .etape-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+    text-transform: uppercase; padding: 6px 0 4px;
+    border-bottom: 1px solid var(--border); margin-bottom: 6px;
+  }
+  .etape1 { color: #66B2FF; }
+  .etape2 { color: var(--orange); }
+  .etape3 { color: var(--red); }
+  .etape4 { color: var(--green); }
+
+  /* MAIL BLOCK */
+  .mail-card {
+    background: var(--card); border-radius: 14px; padding: 16px;
+    margin-bottom: 10px; border: 1px solid var(--border);
+    border-top: 3px solid var(--orange);
+  }
+  .mail-subject {
+    font-size: 13px; font-weight: 700; color: var(--orange);
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
+  }
+  .mail-subject-text { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .mail-body { font-size: 14px; line-height: 1.7; color: var(--text2); }
+  .mail-body p { margin-bottom: 10px; }
+  .mail-body .bloc-label { font-size: 12px; font-weight: 700; color: var(--orange); margin: 12px 0 4px; }
+  .mail-sig { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; }
+  .mail-sig strong { color: var(--text); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(15,25,35,0.95);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-top: 1px solid var(--border);
+    display: flex; padding-bottom: var(--safe-bot);
+    flex-shrink: 0; z-index: 100;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    padding: 8px 4px 6px; cursor: pointer; gap: 3px;
+    transition: opacity 0.15s;
+  }
+  .nav-item:active { opacity: 0.7; }
+  .nav-icon { font-size: 22px; line-height: 1; }
+  .nav-label { font-size: 10px; font-weight: 500; color: var(--text3); }
+  .nav-item.active .nav-label { color: var(--orange); }
+  .nav-item.active .nav-icon { filter: none; }
+
+  /* SEARCH / FILTER CHIPS */
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    background: var(--card2); color: var(--text2);
+    border: 1px solid var(--border); transition: all 0.15s;
+  }
+  .chip.active { background: var(--orange); color: white; border-color: var(--orange); }
+
+  /* FINANCEMENT BADGE */
+  .finance-badge {
+    display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0;
+  }
+  .badge {
+    padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
+    border: 1px solid;
+  }
+  .badge-orange { background: rgba(240,120,0,0.15); color: var(--orange); border-color: rgba(240,120,0,0.4); }
+  .badge-blue { background: rgba(0,122,255,0.15); color: #66B2FF; border-color: rgba(0,122,255,0.4); }
+
+  h3.section-h { font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.8px; margin: 14px 0 6px; }
+
+  .divider { height: 1px; background: var(--border); margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<div class="status-bar"></div>
+
+<div class="header">
+  <div class="header-back" id="back-btn" onclick="goBack()">‹</div>
+  <div class="header-title" id="header-title">QualiRénov</div>
+  <div class="header-logo" id="header-logo">QR</div>
+</div>
+
+<!-- ========== HOME ========== -->
+<div class="screen active" id="screen-home">
+  <div class="scroll-area">
+    <div class="home-greeting">
+      <h1>Bonjour <span class="orange">Yanis</span> 👋</h1>
+      <p>Tes scripts terrain — toujours à portée de main.</p>
+    </div>
+
+    <div class="section-label">Cycle de vente</div>
+
+    <div class="nav-card" onclick="openScreen('appel')">
+      <div class="nav-card-icon bg-orange">📞</div>
+      <div class="nav-card-text">
+        <div class="nav-card-title">Script appel entrant</div>
+        <div class="nav-card-sub">Qualification & prise de RDV</div>
+      </div>
+      <div class="nav-card-arrow">›</div>
+    </div>
+
+    <div class="nav-card" onclick="openScreen('rdv')">
+      <div class="nav-card-icon bg-blue">🏠</div>
+      <div class="nav-card-text">
+        <div class="nav-card-title">Guide RDV terrain</div>
+        <div class="nav-card-sub">De l'arrivée à la conclusion — 45 min à 1h</div>
+      </div>
+      <div class="nav-card-arrow">›</div>
+    </div>
+
+    <div class="nav-card" onclick="openScreen('relance')">
+      <div class="nav-card-icon bg-amber">📋</div>
+      <div class="nav-card-text">
+        <div class="nav-card-title">Relance devis J+1</div>
+        <div class="nav-card-sub">Signature ou traitement du refus</div>
+      </div>
+      <div class="nav-card-arrow">›</div>
+    </div>
+
+    <div class="nav-card" onclick="openScreen('relance2')">
+      <div class="nav-card-icon bg-green">🎯</div>
+      <div class="nav-card-text">
+        <div class="nav-card-title">Relance "bonne nouvelle" J+5/6</div>
+        <div class="nav-card-sub">Regroupement — remise 15%</div>
+      </div>
+      <div class="nav-card-arrow">›</div>
+    </div>
+
+    <div class="section-label">Outils</div>
+
+    <div class="nav-card" onclick="openScreen('objections')">
+      <div class="nav-card-icon bg-red">🛡️</div>
+      <div class="nav-card-text">
+        <div class="nav-card-title">Book à objections</div>
+        <div class="nav-card-sub">8 objections — 4 étapes chacune</div>
+      </div>
+      <div class="nav-card-arrow">›</div>
+    </div>
+
+    <div class="nav-card" onclick="openScreen('mails')">
+      <div class="nav-card-icon bg-purple">✉️</div>
+      <div class="nav-card-text">
+        <div class="nav-card-title">Mails types</div>
+        <div class="nav-card-sub">Devis, post-objection</div>
+      </div>
+      <div class="nav-card-arrow">›</div>
+    </div>
+
+    <div class="nav-card" onclick="openScreen('financement')">
+      <div class="nav-card-icon bg-teal">💳</div>
+      <div class="nav-card-text">
+        <div class="nav-card-title">Financements</div>
+        <div class="nav-card-sub">2x / 3x / 4x / 12x — aide-mémoire</div>
+      </div>
+      <div class="nav-card-arrow">›</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== APPEL ========== -->
+<div class="screen" id="screen-appel">
+  <div class="scroll-area">
+    <div class="detail-hero">
+      <div class="detail-hero-tag">Script appel</div>
+      <h2>Prise d'appel entrant</h2>
+      <p>Qualifier — Vérifier l'intention — Décrocher le RDV. Moins de 8 min.</p>
+    </div>
+    <div class="tip orange"><span class="tip-icon">⚡</span>Le silence est une arme. Pose ta question, tais-toi, laisse parler. Celui qui parle le plus perd.</div>
+
+    <!-- ÉTAPE 1 -->
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num">1</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Accroche & légitimité</div>
+          <div class="step-sub">30 sec — Se présenter expert, pas commercial</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-label">Ouverture</div>
+        <div class="script-bubble">Bonjour [Prénom], c'est Yanis de QualiRénov'. Je vous rappelle suite à votre demande sur un problème d'humidité. Je suis responsable technique ici — c'est moi qui me déplace pour les diagnostics. Vous avez deux minutes ?</div>
+        <div class="tip orange"><span class="tip-icon">⚠️</span>Dire "responsable technique" = crédibilité immédiate. Jamais le mot "commercial".</div>
+      </div>
+    </div>
+
+    <!-- ÉTAPE 2 -->
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num">2</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Découverte du problème</div>
+          <div class="step-sub">3-4 min — Questions ouvertes → fermées</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-label">Question ouverte</div>
+        <div class="script-bubble">Parlez-moi de ce que vous observez chez vous — c'est depuis quand ?</div>
+        <div class="note">SILENCE. Laisser parler 60 sec min. Prendre des notes.</div>
+        <div class="script-label">Questions filtre</div>
+        <div class="script-bubble">C'est dans quelle pièce ? Condensation, auréoles, salpêtre, odeur ?</div>
+        <div class="script-bubble">Vous êtes propriétaire ou locataire ? Résidence principale ?</div>
+        <div class="script-bubble">Des travaux ont déjà été faits pour ce problème ?</div>
+        <div class="script-bubble">Les murs — pierre, parpaing, brique ?</div>
+      </div>
+    </div>
+
+    <!-- ÉTAPE 3 -->
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num" style="background:#E63946;">3</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Qualification de l'intention ⚡</div>
+          <div class="step-sub">Étape clé — S'assurer qu'ils veulent des travaux</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-label">Mesure de l'urgence</div>
+        <div class="script-bubble">Sur une échelle de 1 à 10, comment vous évaluez l'urgence de ce problème ?</div>
+        <div class="script-bubble">Dans quel délai vous aimeriez idéalement voir ça réglé ?</div>
+        <div class="note">≥ 7/10 → prise de RDV directe. &lt; 7 → sensibiliser sur les risques d'abord.</div>
+        <div class="script-label">La phrase qui filtre</div>
+        <div class="script-bubble">Je vous dis ça maintenant pour qu'on soit alignés : notre déplacement et le diagnostic sont entièrement gratuits. Mais notre métier, c'est de réaliser des travaux. On reçoit énormément d'appels uniquement pour un diagnostic qui ne débouche sur rien — vous comprenez qu'on ne peut pas fonctionner comme ça. Ce que je veux m'assurer, c'est que si on diagnostique un problème réel, vous êtes dans une démarche de le régler. C'est le cas pour vous ?</div>
+        <div class="tip green"><span class="tip-icon">✓</span>Cette phrase filtre les curieux des vrais prospects. Ceux qui disent oui sont qualifiés à 90%.</div>
+        <div class="variant-label">Si "juste savoir ce que j'ai"</div>
+        <div class="script-bubble">Je comprends. Ce qu'on peut faire : je vous donne un premier retour téléphonique. Si c'est un problème réel, on se pose ensemble et on voit ce qui est faisable. Ça vous va ?</div>
+        <div class="variant-label">Si hésitation budget</div>
+        <div class="script-bubble">Le diagnostic ne vous coûte rien. On ne vous engage sur rien avant que vous ayez vu le devis. Mais si on se déplace et qu'il y a un vrai problème, l'idée c'est qu'on puisse vous proposer une solution. Est-ce que ça vous parle ?</div>
+      </div>
+    </div>
+
+    <!-- ÉTAPE 4 -->
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num navy">4</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Reformulation & mini-diagnostic</div>
+          <div class="step-sub">45 sec — Urgence douce</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Si je comprends bien : vous avez [auréoles / salpêtre / condensation] dans [pièce], depuis [durée]. Ce type de problème non traité, ça s'aggrave — les murs se dégradent, ça affecte la qualité de l'air. La bonne nouvelle : c'est exactement ce qu'on traite.</div>
+      </div>
+    </div>
+
+    <!-- ÉTAPE 5 -->
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num green">5</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Proposition du RDV</div>
+          <div class="step-sub">Méthode Benjamin Franklin — 2 options</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Ce que je vous propose, c'est un diagnostic complet chez vous — gratuit, 45 min à 1h, et vous repartez avec une vision claire et une solution précise. Vous êtes disponible plutôt en début ou fin de semaine ?</div>
+        <div class="note">Deux créneaux TOUJOURS. Jamais "est-ce que vous voulez qu'on passe ?"</div>
+        <div class="script-bubble">Parfait, je note [date] à [heure]. Je vous envoie un SMS de confirmation dans la foulée. Votre adresse exacte c'est ?</div>
+        <div class="tip green"><span class="tip-icon">✓</span>SMS de confirmation dans les 10 min. Signal professionnel fort.</div>
+        <div class="variant-label">Si demande de prix</div>
+        <div class="script-bubble">C'est difficile de vous donner un chiffre sans avoir vu votre situation. Sur des problèmes similaires, on intervient dans une fourchette de [X€ à X€] selon l'ampleur. Le diagnostic va nous permettre d'être précis.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== RDV ========== -->
+<div class="screen" id="screen-rdv">
+  <div class="scroll-area">
+    <div class="detail-hero">
+      <div class="detail-hero-tag">Guide terrain</div>
+      <h2>Conduite du RDV</h2>
+      <p>De la poignée de main à la conclusion — 45 min à 1h.</p>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num">1</div>
+        <div class="step-title-wrap"><div class="step-title">L'arrivée — 90 premières secondes</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Bonjour [Prénom] ! Yanis, de QualiRénov'. On s'est parlé au téléphone — merci de m'accueillir.</div>
+        <div class="body-text">En entrant : observez. Photos de famille, animaux, déco. Trouvez un point de connexion sincère.</div>
+        <div class="tip orange"><span class="tip-icon">⚠️</span>2 minutes de connexion humaine valent 10 minutes d'argumentaire.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num" style="background:#F07800;">2</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Point à table — Avant le problème</div>
+          <div class="step-sub">5-10 min de connexion et d'infos</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">On va d'abord se poser deux minutes si vous le permettez. J'aime comprendre la maison et son histoire avant d'aller observer.</div>
+        <div class="body-text"><strong>À explorer :</strong></div>
+        <div class="body-text">• Depuis combien de temps habitent-ils ici ?</div>
+        <div class="body-text">• Consommation chauffage changée ?</div>
+        <div class="body-text">• Problèmes de santé (allergies, fatigue) ?</div>
+        <div class="body-text">• Travaux récents (ravalement, fenêtres) ?</div>
+        <div class="body-text">• Signalé à leur assurance ? (info stratégique)</div>
+        <div class="tip green"><span class="tip-icon">✓</span>Ce point à table révèle des infos que le client n'aurait pas mentionnées. Ça installe la confiance, pas la vente.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num navy">3</div>
+        <div class="step-title-wrap"><div class="step-title">Visite guidée</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Vous pouvez me montrer les zones qui vous inquiètent ? On va regarder ensemble.</div>
+        <div class="body-text">Questions sur le ressenti, pas encore sur le technique. Notez, mesurez, photographiez.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num" style="background:#F07800;">4</div>
+        <div class="step-title-wrap"><div class="step-title">Diagnostic — Démonstration d'expertise</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Regardez — on est à [X]% d'humidité dans ce mur. Le seuil acceptable c'est 20%. Au-delà, les moisissures se développent, le salpêtre cristallise, les finitions ne tiennent plus.</div>
+        <div class="tip orange"><span class="tip-icon">⚠️</span>Chaque geste professionnel (hygromètre, humidimètre, photos) renforce ta crédibilité.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num navy">5</div>
+        <div class="step-title-wrap"><div class="step-title">Sensibilisation — Urgence relative</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Je vais vous être honnête. Ce que vous avez là, c'est pas cosmétique. Tant que la source n'est pas traitée, vous pouvez repeindre, reposer du plâtre — ça revient. Et avec le temps, ça touche la structure.</div>
+        <div class="script-bubble">La bonne nouvelle : à ce stade on est encore sur un traitement curatif maîtrisé. Si on attend 12 à 18 mois, on entre dans une autre catégorie de travaux — et de budget.</div>
+        <div class="tip orange"><span class="tip-icon">⚠️</span>URGENCE RELATIVE = "il faut agir mais on a le bon timing". Jamais "c'est catastrophique".</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num green">6</div>
+        <div class="step-title-wrap"><div class="step-title">Recommandation sur-mesure</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Compte tenu de ce que j'ai observé, voici ce que je préconise pour votre situation spécifique : [injection résine / VMI / assèchement façade]. Voilà exactement pourquoi cette solution et pas une autre...</div>
+        <div class="tip green"><span class="tip-icon">✓</span>Toujours personnaliser : "pour votre type de mur", "vu l'épaisseur de votre dalle".</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num" style="background:#F07800;">7</div>
+        <div class="step-title-wrap"><div class="step-title">Conclusion — Planter la graine</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Je vais vous préparer un devis détaillé avec tout ce qu'on a vu. Je vous l'envoie dans 24 à 48h et je vous rappelle pour répondre à vos questions — sans pression.</div>
+        <div class="script-bubble">Merci vraiment de m'avoir reçu. Votre logement mérite d'être traité correctement — et on sait faire.</div>
+        <div class="tip green"><span class="tip-icon">✓</span>Dans les 30 min : SMS "Merci pour votre accueil, devis en cours." Différenciateur immédiat.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== RELANCE J+1 ========== -->
+<div class="screen" id="screen-relance">
+  <div class="scroll-area">
+    <div class="detail-hero">
+      <div class="detail-hero-tag">Relance J+1</div>
+      <h2>Appel relance devis</h2>
+      <p>2 à 3 min max. Le client a confirmé vouloir des travaux — un refus sans explication n'est pas acceptable.</p>
+    </div>
+    <div class="tip blue"><span class="tip-icon">💡</span>Tu n'es pas dans une posture de supplication. Tu es l'expert qui a la solution à LEUR problème. Tiens cette posture.</div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num">1</div>
+        <div class="step-title-wrap"><div class="step-title">Entrée en matière</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Bonjour [Prénom], c'est Yanis de QualiRénov'. Je vous appelle comme promis, suite au devis que vous avez reçu. Vous avez pu y jeter un œil ?</div>
+        <div class="note">SILENCE. Écouter. Ne jamais parler sur leur réponse.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num green">A</div>
+        <div class="step-title-wrap">
+          <div class="step-title">✅ Ils acceptent</div>
+          <div class="step-sub">Prise de RDV signature directe</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Excellent ! Je suis ravi qu'on soit alignés. Ce que je vous propose, c'est qu'on se retrouve rapidement pour signer les documents et caler la date de début de travaux. Vous êtes disponible en début ou fin de semaine ?</div>
+        <div class="tip green"><span class="tip-icon">✓</span>Deux créneaux immédiatement. SMS de confirmation dans la foulée.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num" style="background:#F07800;">B</div>
+        <div class="step-title-wrap">
+          <div class="step-title">⚠️ Hésitation ou réserves</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Je comprends tout à fait. C'est une décision qui mérite réflexion. Qu'est-ce qui vous ferait avancer sereinement à ce stade ?</div>
+        <div class="note">Laisser parler. L'objection va sortir. → Aller au Book objections.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num" style="background:#E63946;">C</div>
+        <div class="step-title-wrap">
+          <div class="step-title">🚫 Refus — Script musclé</div>
+          <div class="step-sub">4 étapes — Ne pas lâcher sans friction intelligente</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="etape-label etape1">Étape 1 — Ne pas accepter à froid</div>
+        <div class="script-bubble">Attendez — avant qu'on s'arrête là, j'aimerais comprendre. Qu'est-ce qui a changé entre notre rendez-vous et aujourd'hui ?</div>
+        <div class="note">SILENCE. La vraie raison va sortir ici.</div>
+        
+        <div class="etape-label etape2">Étape 2 — Rappel de l'engagement</div>
+        <div class="script-bubble">Je vous pose la question franchement : lorsqu'on s'est parlé par téléphone, vous m'avez confirmé que vous souhaitiez régler ce problème. Je me suis déplacé, j'ai passé du temps chez vous, j'ai fait un diagnostic complet. Je ne vous dis pas ça pour vous culpabiliser — je vous dis ça parce que vous méritez une réponse honnête à votre problème. Alors qu'est-ce qui bloque réellement ?</div>
+        <div class="tip orange"><span class="tip-icon">⚠️</span>Cette phrase est la plus importante du script. Elle rappelle l'engagement, valorise ton investissement, force l'expression du vrai frein.</div>
+
+        <div class="etape-label etape3">Étape 3 — Variantes selon la réponse</div>
+        <div class="variant-label">Budget</div>
+        <div class="script-bubble">On propose le règlement en 2x, 3x ou 4x sans frais. Et si le projet est plus important, on a des partenaires financiers qui peuvent aller jusqu'au 12x sans frais sans taux. Je ne peux pas vous laisser avec ce problème non traité en sachant ce que j'ai vu chez vous.</div>
+        <div class="variant-label">Réflexion</div>
+        <div class="script-bubble">Vous avez un problème réel — j'ai les mesures, j'ai les photos. Réfléchir ne fait pas reculer l'humidité. Sur quoi exactement avez-vous besoin de plus d'éléments ?</div>
+        <div class="variant-label">Concurrent moins cher</div>
+        <div class="script-bubble">Est-ce que cet autre prestataire vous a remis un diagnostic écrit avec les mesures d'humidité, identifié la cause précise, et inclus une garantie décennale ? Si ces éléments ne sont pas là, vous ne comparez pas la même chose.</div>
+        <div class="variant-label">Pas urgent</div>
+        <div class="script-bubble">Les chiffres que j'ai relevés chez vous — [X]% d'humidité dans [zone] — ils ne mentent pas. La question c'est : est-ce que vous préférez le traiter maintenant à [X€], ou dans 18 mois quand les dégâts seront plus importants ?</div>
+
+        <div class="etape-label etape4">Étape 4 — Si refus ferme</div>
+        <div class="script-bubble">Je vais être transparent une dernière fois. J'ai passé du temps à étudier votre situation, j'ai un diagnostic précis et une solution qui fonctionne. Si aujourd'hui vous ne souhaitez pas avancer, je le respecte. Mais le problème, lui, reste. Quand vous serez prêt(e), on sera là. Je vous envoie un récapitulatif par mail.</div>
+        <div class="tip green"><span class="tip-icon">✓</span>Ne jamais raccrocher sur une tension. Toujours finir sur une porte ouverte.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num navy">D</div>
+        <div class="step-title-wrap"><div class="step-title">Clôture — Dans tous les cas</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Quelle que soit votre décision aujourd'hui, vous savez où me trouver. Mon travail c'est de résoudre votre problème — pas de vous vendre quelque chose dont vous n'avez pas besoin. Et vous avez un vrai problème. Bonne journée à vous.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== RELANCE J+5/6 ========== -->
+<div class="screen" id="screen-relance2">
+  <div class="scroll-area">
+    <div class="detail-hero">
+      <div class="detail-hero-tag">Relance J+5/6</div>
+      <h2>La "bonne nouvelle"</h2>
+      <p>Rouvrir la porte avec une offre concrète — remise 15% via regroupement de chantiers.</p>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num">1</div>
+        <div class="step-title-wrap"><div class="step-title">L'accroche — Créer l'anticipation</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Bonjour [Prénom], c'est Yanis de QualiRénov'. Je vous appelle parce que j'ai une bonne nouvelle pour vous — enfin, une vraie. Vous avez 2 minutes ?</div>
+        <div class="note">PAUSE. Laisser la curiosité s'installer. Ne pas enchaîner immédiatement.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num" style="background:#F07800;">2</div>
+        <div class="step-title-wrap"><div class="step-title">La révélation — Le regroupement</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">On vient de signer plusieurs chantiers dans votre secteur, des propriétaires pas loin de chez vous avec exactement les mêmes problématiques d'humidité. On organise un regroupement de travaux sur la zone, ça nous permet d'optimiser nos déplacements et nos coûts logistiques.</div>
+        <div class="script-bubble">Et comme vous êtes dans le périmètre, je peux vous faire profiter de cette opportunité : une remise de 15% sur votre devis initial. Ça représente une économie de [montant €] pour vous — même qualité, mêmes garanties.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num navy">3</div>
+        <div class="step-title-wrap"><div class="step-title">La fenêtre — Urgence sans pression</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">La contrainte, c'est qu'on doit caler ce regroupement dans les prochains jours. Une fois le planning figé, je ne pourrai plus vous inclure dedans. Mais je voulais vous appeler en premier, parce que votre situation mérite vraiment qu'on la règle.</div>
+        <div class="note">PAUSE. Laisser le client réagir. Ne pas remplir le silence.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num green">4</div>
+        <div class="step-title-wrap"><div class="step-title">Conclusion — Variantes</div></div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">Qu'est-ce que vous en pensez ? On se cale là-dessus ?</div>
+        <div class="variant-label">Si hésitation</div>
+        <div class="script-bubble">Je vous envoie le devis révisé par mail dans l'heure. Comme ça vous avez tout par écrit et on en reparle demain.</div>
+        <div class="variant-label">Si besoin de temps</div>
+        <div class="script-bubble">Je vous laisse jusqu'au [date dans 48h]. Après ça le planning sera figé. Mais je ne veux pas vous forcer — c'est votre décision.</div>
+        <div class="variant-label">Si OUI</div>
+        <div class="script-bubble">Parfait ! Je vous envoie le devis révisé dans l'heure. On cale un passage cette semaine pour la signature. Début ou fin de semaine ?</div>
+        <div class="tip green"><span class="tip-icon">✓</span>Envoyer le devis révisé IMMÉDIATEMENT après l'appel. La rapidité renforce la crédibilité.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== OBJECTIONS ========== -->
+<div class="screen" id="screen-objections">
+  <div class="scroll-area">
+    <div class="detail-hero">
+      <div class="detail-hero-tag">Book objections</div>
+      <h2>8 objections — 4 étapes</h2>
+      <p>Creuser → Rappel contexte → Variantes → Dernier verrou.</p>
+    </div>
+    <div class="tip blue"><span class="tip-icon">💡</span>Une objection n'est JAMAIS un refus. C'est un signal d'intérêt. La vente commence quand le client dit NON.</div>
+
+    <div id="obj-list"></div>
+  </div>
+</div>
+
+<!-- ========== MAILS ========== -->
+<div class="screen" id="screen-mails">
+  <div class="scroll-area">
+    <div class="detail-hero">
+      <div class="detail-hero-tag">Mails types</div>
+      <h2>Templates à copier-coller</h2>
+      <p>Modifier les zones entre [crochets] selon le client.</p>
+    </div>
+
+    <h3 class="section-h">Envoi devis — Secrétaire</h3>
+    <div class="mail-card">
+      <div class="mail-subject">Objet</div>
+      <div class="mail-subject-text">Votre devis QualiRénov' — [Prénom] [Nom]</div>
+      <div class="mail-body">
+        <p>Bonjour [Prénom],</p>
+        <p>Suite au passage de notre technicien à votre domicile, veuillez trouver ci-joint votre devis personnalisé.</p>
+        <p>Notre technicien Yanis vous contactera dans les prochaines 24h pour répondre à vos éventuelles questions.</p>
+        <p>Pour toute question urgente, vous pouvez nous joindre au [Numéro].</p>
+        <p>Cordialement,</p>
+      </div>
+      <div class="mail-sig"><strong>[Prénom] — Secrétariat QualiRénov'</strong><br>[Téléphone] | [Email]</div>
+    </div>
+
+    <h3 class="section-h">Post-objection — Yanis</h3>
+    <div class="mail-card">
+      <div class="mail-subject">Objet</div>
+      <div class="mail-subject-text">Suite à notre échange — QualiRénov' reste disponible</div>
+      <div class="mail-body">
+        <p>Bonjour [Prénom],</p>
+        <p>Merci pour notre échange. Je voulais résumer où on en est et vous laisser toutes les cartes en main.</p>
+        <div class="bloc-label">→ Si objection PRIX :</div>
+        <p>Nous proposons le règlement en 2x, 3x ou 4x sans frais. Pour les projets plus importants, nos partenaires financiers peuvent intervenir. Je reste disponible pour étudier ça ensemble.</p>
+        <div class="bloc-label">→ Si objection CONFIANCE :</div>
+        <p>Je joins à ce mail nos avis clients vérifiés et notre garantie décennale. Vérifiez notamment si les autres devis identifient la cause précise.</p>
+        <div class="bloc-label">→ Si objection CONJOINT :</div>
+        <p>Je vous ai préparé un résumé en 1 page — diagnostic, solution, budget mensuel. Si votre conjoint(e) a des questions, je suis disponible directement.</p>
+        <div class="bloc-label">→ Si "PAS URGENT" :</div>
+        <p>Je vous laisse les mesures relevées : [X% humidité dans [zone]], pour suivi si vous souhaitez observer l'évolution.</p>
+        <p>Dans tous les cas, je ne vous oublie pas. Votre logement mérite d'être traité — et on sera là quand vous serez prêt(e).</p>
+      </div>
+      <div class="mail-sig"><strong>Yanis [Nom]</strong><br>QualiRénov' | [Téléphone]</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== FINANCEMENT ========== -->
+<div class="screen" id="screen-financement">
+  <div class="scroll-area">
+    <div class="detail-hero">
+      <div class="detail-hero-tag">Financements</div>
+      <h2>Options de paiement</h2>
+      <p>À proposer activement dès que le budget est évoqué. Ne pas attendre que le client demande.</p>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num">1</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Standard — 2x / 3x / 4x sans frais</div>
+          <div class="step-sub">À proposer en premier</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="finance-badge">
+          <div class="badge badge-orange">2x sans frais</div>
+          <div class="badge badge-orange">3x sans frais</div>
+          <div class="badge badge-orange">4x sans frais</div>
+        </div>
+        <div class="script-bubble">On peut régler ça. On propose le paiement en 2x, 3x ou 4x sans frais. Concrètement sur votre devis, ça revient à [devis/X€] par échéance. Est-ce que c'est plus abordable comme ça ?</div>
+        <div class="tip orange"><span class="tip-icon">⚠️</span>Toujours donner le montant par échéance. Un devis de 2400€ devient "800€ en 3 fois" — bien plus digeste.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num navy">2</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Partenaires financiers</div>
+          <div class="step-sub">Si le 2x/3x/4x ne suffit pas</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="script-bubble">On a des partenaires financiers qui peuvent accompagner des projets plus importants. Je peux vous mettre en relation directement — ça ne vous engage à rien, c'est une simulation gratuite.</div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header" onclick="toggleStep(this)">
+        <div class="step-num" style="background:#E63946;">3</div>
+        <div class="step-title-wrap">
+          <div class="step-title">Dernier recours — 12x sans frais</div>
+          <div class="step-sub">Sans frais, sans taux — À utiliser avec parcimonie</div>
+        </div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="finance-badge">
+          <div class="badge badge-blue">12x sans frais sans taux</div>
+        </div>
+        <div class="script-bubble">Dans le pire des cas, on a une solution de financement sur 12 mois — sans frais, sans taux. Concrètement sur votre devis, ça revient à [devis/12€] par mois. Est-ce que le budget est encore un blocage ?</div>
+        <div class="tip red"><span class="tip-icon">⚡</span>Option de dernier recours. Proposer d'abord le 2x/3x/4x systématiquement.</div>
+      </div>
+    </div>
+
+    <h3 class="section-h">Script universel budget</h3>
+    <div class="script-bubble" style="border-left-color: var(--green);">On peut régler la question du financement. On propose le règlement en 2x, 3x ou 4x sans frais — et si ça ne suffit pas, on a des partenaires financiers qui peuvent aller jusqu'au 12x sans frais sans taux. Dans le pire des cas, ça revient à [devis/12€] par mois. Si je règle la question du financement, est-ce que le budget est encore un blocage ?</div>
+
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="navTo('home', this)">
+    <div class="nav-icon">🏠</div>
+    <div class="nav-label">Accueil</div>
+  </div>
+  <div class="nav-item" onclick="navTo('objections', this)">
+    <div class="nav-icon">🛡️</div>
+    <div class="nav-label">Objections</div>
+  </div>
+  <div class="nav-item" onclick="navTo('relance', this)">
+    <div class="nav-icon">📞</div>
+    <div class="nav-label">Relance</div>
+  </div>
+  <div class="nav-item" onclick="navTo('financement', this)">
+    <div class="nav-icon">💳</div>
+    <div class="nav-label">Financement</div>
+  </div>
+</div>
+
+<script>
+const OBJECTIONS = [
+  {
+    title: "C'est trop cher",
+    psycho: "Le client compare un chiffre sans contexte. Il n'a pas associé le coût de l'inaction au coût du traitement.",
+    e1: { label: "Creuser — Identifier la référence", script: "Je vous entends. Cher par rapport à quoi exactement — par rapport au budget que vous aviez en tête, ou par rapport à une autre offre ?" },
+    e2: { label: "Rappel du contexte", script: "Je me suis déplacé, j'ai passé du temps chez vous, j'ai fait un diagnostic précis. Ce devis c'est pas un chiffre sorti d'un chapeau — c'est la solution exacte à ce que j'ai observé. La vraie question c'est : quel est le coût de ne rien faire ?" },
+    e3: [
+      { label: "Comparaison avec concurrent moins cher", script: "Est-ce que cet autre devis identifie la cause exacte du problème ? La garantie décennale est-elle incluse ? Un traitement mal fait, ça se refait — et là le budget double." },
+      { label: "Budget serré maintenant", script: "On propose le règlement en 2x, 3x ou 4x sans frais. Si le projet est plus important, nos partenaires financiers peuvent aller jusqu'au 12x sans frais sans taux." },
+      { label: "Montant global qui fait peur", script: "Découpons. Sur [X€] en 3x sans frais, on parle de [X/3€]. Qu'est-ce que vous avez déjà dépensé en peinture ou plâtre qui n'a servi à rien ? Ce traitement, lui, est définitif." },
+    ],
+    e4: "Si je réglais la question du financement, est-ce que le budget serait encore un blocage ?"
+  },
+  {
+    title: "J'ai pas confiance — je vous connais pas",
+    psycho: "Expériences passées négatives. Le client veut des preuves concrètes, pas des promesses.",
+    e1: { label: "Creuser sans se défendre", script: "C'est une réaction complètement légitime. Dans le bâtiment la méfiance est souvent méritée. Qu'est-ce qui pourrait vous rassurer concrètement ?" },
+    e2: { label: "Rappel de l'investissement", script: "Je me suis déplacé chez vous, j'ai fait un diagnostic sérieux. Je ne vous ai rien caché, je vous ai dit exactement ce que j'ai observé. Si je n'étais pas sérieux, je n'aurais pas investi ce temps." },
+    e3: [
+      { label: "Veut des avis clients", script: "Je vous envoie nos avis Google vérifiés. Et si vous voulez, je peux vous donner le contact direct d'un client dans votre secteur. Il peut vous parler de son expérience — librement, sans moi." },
+      { label: "Veut des garanties écrites", script: "On travaille avec une garantie décennale sur toutes nos interventions. Zéro acompte avant le début des travaux. Vous ne sortez pas un euro tant que les travaux n'ont pas commencé." },
+      { label: "Mauvaise expérience avant", script: "Qu'est-ce qui s'est passé exactement ? Ça m'aide à vous montrer en quoi notre approche est différente. On prend en charge de A à Z — et je suis joignable directement. Pas une hotline. Moi." },
+    ],
+    e4: "Si vous pouviez vérifier nos avis clients et parler à quelqu'un qu'on a déjà traité — est-ce que ça vous permettrait d'avancer ?"
+  },
+  {
+    title: "J'ai pas les moyens en ce moment",
+    psycho: "L'objection argent est souvent une objection de priorité. Distinguer budget global et cash disponible.",
+    e1: { label: "Distinguer les deux cas", script: "Je vous entends. C'est une question de budget global, ou plutôt de trésorerie disponible maintenant ?" },
+    e2: { label: "Rappel de l'engagement", script: "Lors de notre rendez-vous, vous m'avez dit que vous vouliez régler ce problème. Le problème n'a pas disparu — ce qui a changé c'est la question du financement. On peut résoudre ça." },
+    e3: [
+      { label: "Budget serré mais pas zéro", script: "On propose le règlement en 2x, 3x ou 4x sans frais. Concrètement sur votre devis, ça revient à [devis/X€] par échéance. C'est plus abordable ?" },
+      { label: "Besoin d'étaler", script: "On a des partenaires financiers qui peuvent accompagner les projets plus importants. Je peux vous mettre en relation directement — c'est une simulation gratuite, ça n'engage à rien." },
+      { label: "12x dernier recours", script: "Dans le pire des cas, on a une solution sur 12 mois sans frais sans taux — ça revient à [devis/12€] par mois. Si je règle la question du financement, est-ce que le budget est encore un blocage ?" },
+    ],
+    e4: "Si on trouvait une solution de paiement qui rende ce traitement accessible dès maintenant — est-ce que vous seriez prêt(e) à avancer ?"
+  },
+  {
+    title: "J'ai un devis moins cher / je compare",
+    psycho: "Le client compare des prix sans comparer des périmètres. Il n'a pas les éléments pour évaluer la qualité différentielle.",
+    e1: { label: "Ne pas attaquer — demander", script: "C'est normal de comparer — et je vous encourage à le faire. Il est à combien, le devis concurrent ?" },
+    e2: { label: "Rappeler la démarche", script: "Ce que j'ai fait chez vous c'est pas juste estimer un prix à vue. J'ai mesuré, identifié la cause précise, préconisé la solution adaptée. Est-ce que l'autre devis était basé sur le même niveau de diagnostic ?" },
+    e3: [
+      { label: "Même niveau de diagnostic", script: "Alors comparez ligne à ligne : garantie décennale incluse ? Cause identifiée ou juste symptômes traités ? Un traitement en surface, c'est de l'argent jeté." },
+      { label: "Juste moins cher sans détails", script: "Moins cher sur le papier, c'est pas toujours moins cher au final. Si le traitement est mal fait, on le refait — et là vous payez deux fois. On a des clients qui sont venus nous voir exactement pour ça." },
+      { label: "Hésitation entre les deux", script: "Qu'est-ce qui vous ferait choisir l'un plutôt que l'autre, à part le prix ? Si on est à [X€] de différence et que notre garantie couvre 10 ans — qu'est-ce que ça vaut, 10 ans de sérénité ?" },
+    ],
+    e4: "Si les garanties et le sérieux du diagnostic étaient identiques des deux côtés — laquelle vous semblerait la plus sécurisante ?"
+  },
+  {
+    title: "J'ai besoin d'en parler avec mon conjoint",
+    psycho: "Parfois un vrai frein à deux. Parfois une échappatoire. La question de contrôle permet de distinguer les deux.",
+    e1: { label: "Valider et chercher un autre frein", script: "Bien sûr, c'est une décision qui se prend à deux. Y a-t-il autre chose, à part votre conjoint(e), qui vous fait hésiter ?" },
+    e2: { label: "Rappeler que tu as travaillé pour eux deux", script: "Je me suis déplacé chez vous pour vous aider à résoudre un vrai problème. Votre conjoint(e) mérite d'avoir tous les éléments pour décider sereinement. Je peux vous aider à préparer cette conversation." },
+    e3: [
+      { label: "Le conjoint n'a pas les infos", script: "Je vous prépare un résumé en 1 page ce soir : diagnostic, solution, coût total et option 3x sans frais. Comme ça votre conjoint(e) a tout pour se positionner." },
+      { label: "Le conjoint veut voir quelqu'un", script: "Pas de problème. On peut organiser un deuxième passage rapide — 15 minutes — pour qu'on en parle tous ensemble. Début ou fin de semaine ?" },
+      { label: "Frein caché", script: "Je comprends. Dites-moi franchement : est-ce qu'il y a quelque chose d'autre qui vous retient ? Je préfère qu'on en parle directement." },
+    ],
+    e4: "Si votre conjoint(e) avait toutes les informations et était aligné(e) — est-ce que vous seriez prêt(e) à avancer ?"
+  },
+  {
+    title: "J'y réfléchis encore — c'est pas urgent",
+    psycho: "La douleur n'est pas encore assez forte. Le client n'a pas fait le lien entre le problème actuel et les conséquences futures.",
+    e1: { label: "Identifier ce qui bloque vraiment", script: "Sur quels éléments avez-vous encore besoin de réfléchir ? Qu'est-ce qui vous manque pour avancer ?" },
+    e2: { label: "Les chiffres parlent", script: "Ce n'est pas une impression — j'ai les mesures. [X]% d'humidité dans [zone], c'est au-dessus du seuil critique. Je vous dis ça pas pour vous faire peur, mais parce que c'est la réalité de ce que j'ai vu." },
+    e3: [
+      { label: "Veut attendre pour voir", script: "Ce type de problème n'attend pas. Il évolue silencieusement. Quand c'est visible à l'œil nu, c'est souvent qu'il y a déjà des dégâts derrière. Là on est encore au bon stade." },
+      { label: "Autres travaux en cours", script: "Je comprends. Est-ce qu'on peut à minima bloquer une date dans [X semaines] ? Comme ça vous avez un créneau réservé et vous ne subissez pas une aggravation pendant ce temps." },
+      { label: "Pas de raison précise", script: "Qu'est-ce qui devrait se passer pour que vous vous sentiez prêt(e) à agir ? Donnez-moi un élément concret." },
+    ],
+    e4: "Pendant qu'on attend, les murs eux n'attendent pas. Est-ce qu'on peut bloquer une date maintenant ?"
+  },
+  {
+    title: "J'ai eu de mauvaises expériences avec des artisans",
+    psycho: "Traumatisme d'expériences passées. Besoin de preuves tangibles et de garanties financières, pas de promesses.",
+    e1: { label: "Laisser parler — Comprendre", script: "Je vous entends, et hélas c'est fréquent dans notre secteur. Qu'est-ce qui s'est passé exactement ?" },
+    e2: { label: "Montrer la différence structurelle", script: "Ce que vous décrivez, c'est précisément pourquoi on travaille comme on travaille. Zéro acompte avant le début des travaux. Garantie décennale écrite. Et c'est moi qui me suis déplacé, c'est moi qui serai présent le jour des travaux. Pas un sous-traitant anonyme." },
+    e3: [
+      { label: "A payé pour un traitement qui n'a pas tenu", script: "C'est exactement pour ça qu'on identifie la cause avant de proposer une solution. Un traitement en surface sans traiter la source, ça revient toujours. Moi, j'ai les mesures. Je sais ce qu'il y a derrière." },
+      { label: "A été arnaqué sur le prix", script: "Je comprends. Proposez-moi le contact d'un de nos clients récents dans votre secteur. Appelez-le. Parlez-lui sans moi. Si ce qu'il vous dit ne vous convainc pas, je respecte votre décision." },
+      { label: "Problèmes de finition / propreté", script: "On remet tout en état après intervention. C'est inclus dans notre démarche. On ne part pas en laissant un chantier." },
+    ],
+    e4: "Si vous pouviez parler directement à un client qu'on a traité récemment — est-ce que ça vous permettrait d'avancer ?"
+  },
+  {
+    title: "Je vais attendre — appelez-moi dans 3 mois",
+    psycho: "Souvent lié à un autre frein non exprimé. Le client veut échapper à la décision sans dire non directement.",
+    e1: { label: "Ne jamais accepter sans comprendre", script: "Pas de problème, je note. C'est plutôt une question de calendrier ou il y a quelque chose qui vous retient pour l'instant ?" },
+    e2: { label: "Ce que 3 mois représentent concrètement", script: "Je vais vous être honnête : dans 3 mois, si le problème a évolué, on entre dans une autre catégorie de travaux. Ce que j'ai observé chez vous est encore à un stade maîtrisable. Dans 3 mois, ce n'est pas garanti." },
+    e3: [
+      { label: "Vrai problème de calendrier", script: "D'accord. Est-ce qu'on peut bloquer une date dans [X semaines] pour garantir un créneau dans notre planning ? Comme ça le problème n'empire pas pendant l'attente." },
+      { label: "Autre frein derrière", script: "Je préfère qu'on en parle franchement maintenant plutôt que dans 3 mois. Qu'est-ce qui changerait dans 3 mois par rapport à aujourd'hui ?" },
+      { label: "Incertain sur le logement", script: "Ce problème non traité affecte la valeur de votre bien et peut bloquer une transaction. Un diagnostic et un traitement en règle, c'est un argument de vente si vous partez." },
+    ],
+    e4: "Je vous rappelle exactement à la date convenue. Et si rien n'a changé dans votre situation — serez-vous prêt(e) à avancer ?"
+  }
+];
+
+function buildObjections() {
+  const container = document.getElementById('obj-list');
+  OBJECTIONS.forEach((obj, i) => {
+    const div = document.createElement('div');
+    div.className = 'obj-card';
+    div.innerHTML = `
+      <div class="obj-header" onclick="toggleObj(this)">
+        <div class="obj-dot"></div>
+        <div class="obj-title">${i+1}. ${obj.title}</div>
+        <div class="step-chevron">▼</div>
+      </div>
+      <div class="obj-body">
+        <div class="psycho-bar">
+          <div class="psycho-label">🧠 Ce qui se cache derrière</div>
+          ${obj.psycho}
+        </div>
+
+        <div class="etape-label etape1">Étape 1 — ${obj.e1.label}</div>
+        <div class="script-label">Creuser</div>
+        <div class="script-bubble">${obj.e1.script}</div>
+
+        <div class="etape-label etape2">Étape 2 — Rappel du contexte</div>
+        <div class="script-label">Rappel</div>
+        <div class="script-bubble">${obj.e2.script}</div>
+
+        <div class="etape-label etape3">Étape 3 — Réponses ciblées</div>
+        ${obj.e3.map(v => `
+          <div class="variant-label">Si ${v.label}</div>
+          <div class="script-bubble">${v.script}</div>
+        `).join('')}
+
+        <div class="etape-label etape4">Étape 4 — Dernier verrou</div>
+        <div class="script-label">Closing</div>
+        <div class="script-bubble" style="border-left-color:var(--green)">${obj.e4}</div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function toggleObj(header) {
+  const body = header.nextElementSibling;
+  const chevron = header.querySelector('.step-chevron');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+}
+
+function toggleStep(header) {
+  const body = header.nextElementSibling;
+  const chevron = header.querySelector('.step-chevron');
+  const isOpen = body.classList.contains('open');
+  body.classList.toggle('open', !isOpen);
+  chevron.classList.toggle('open', !isOpen);
+}
+
+let currentScreen = 'home';
+const TITLES = {
+  home: 'QualiRénov',
+  appel: 'Script Appel',
+  rdv: 'Guide RDV',
+  relance: 'Relance J+1',
+  relance2: 'Relance J+5/6',
+  objections: 'Book Objections',
+  mails: 'Mails Types',
+  financement: 'Financements'
+};
+
+function openScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.getElementById('header-title').textContent = TITLES[id] || id;
+  document.getElementById('back-btn').classList.add('visible');
+  document.getElementById('header-logo').style.display = 'none';
+  currentScreen = id;
+  // scroll to top
+  const sa = document.getElementById('screen-' + id).querySelector('.scroll-area');
+  if (sa) sa.scrollTop = 0;
+}
+
+function goBack() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-home').classList.add('active');
+  document.getElementById('header-title').textContent = 'QualiRénov';
+  document.getElementById('back-btn').classList.remove('visible');
+  document.getElementById('header-logo').style.display = '';
+  currentScreen = 'home';
+}
+
+function navTo(id, el) {
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  if (id === 'home') { goBack(); }
+  else { openScreen(id); }
+}
+
+// Init
+buildObjections();
+</script>
+</body>
+</html>
